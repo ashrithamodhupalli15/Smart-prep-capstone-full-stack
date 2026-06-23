@@ -1,0 +1,54 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: smartpreproot
+      MYSQL_DATABASE: smartprep
+      MYSQL_USER: smartprep
+      MYSQL_PASSWORD: welcome123
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/seed.sql:ro
+    ports:
+      - '3307:3306'
+    networks:
+      - smartprep-network
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - '5000:5000'
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: smartprep
+      DB_USER: smartprep
+      DB_PASSWORD: welcome123
+      JWT_SECRET: supersecretkey
+    depends_on:
+      - db
+    networks:
+      - smartprep-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - '3000:80'
+    depends_on:
+      - backend
+    networks:
+      - smartprep-network
+
+networks:
+  smartprep-network:
+
+volumes:
+  db_data:
